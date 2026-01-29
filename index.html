@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>আমার লোকেশন ট্র্যাকার</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn-copy {
+            background-color: #28a745;
+            display: none; /* Initially hidden */
+        }
+        .btn-copy:hover {
+            background-color: #218838;
+        }
+        #status {
+            margin: 15px 0;
+            font-size: 14px;
+            color: #666;
+            min-height: 20px;
+        }
+        .result-box {
+            display: none; /* Initially hidden */
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .result-box p {
+            margin: 5px 0;
+            font-size: 14px;
+            word-break: break-all;
+        }
+        .label {
+            font-weight: bold;
+            color: #555;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 10px;
+            position: fixed;
+            z-index: 1;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+        }
+        #toast.show {
+            visibility: visible;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+        @keyframes fadein {
+            from {bottom: 0; opacity: 0;}
+            to {bottom: 30px; opacity: 1;}
+        }
+        @keyframes fadeout {
+            from {bottom: 30px; opacity: 1;}
+            to {bottom: 0; opacity: 0;}
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>📍 লোকেশন ট্র্যাকার</h2>
+        
+        <p id="status">বাটনে ক্লিক করে লোকেশন দেখুন</p>
+
+        <div id="resultArea" class="result-box">
+            <p><span class="label">Latitude:</span> <span id="lat"></span></p>
+            <p><span class="label">Longitude:</span> <span id="long"></span></p>
+            <p><span class="label">Map:</span> <a id="mapLink" href="#" target="_blank">Google Maps এ দেখুন</a></p>
+        </div>
+
+        <button class="btn" onclick="getLocation()">Find Location</button>
+        <button class="btn btn-copy" id="copyBtn" onclick="copyLocation()">📋 Copy Details</button>
+    </div>
+
+    <div id="toast">লোকেশন কপি করা হয়েছে!</div>
+
+    <script>
+        const statusTxt = document.getElementById('status');
+        const resultArea = document.getElementById('resultArea');
+        const latTxt = document.getElementById('lat');
+        const longTxt = document.getElementById('long');
+        const mapLink = document.getElementById('mapLink');
+        const copyBtn = document.getElementById('copyBtn');
+
+        let currentData = "";
+
+        function getLocation() {
+            if (navigator.geolocation) {
+                statusTxt.innerHTML = "লোকেশন খোঁজা হচ্ছে...";
+                // Get current position
+                navigator.geolocation.getCurrentPosition(showPosition, showError);
+            } else {
+                statusTxt.innerHTML = "আপনার ব্রাউজারে জিওলোকেশন সাপোর্ট নেই।";
+            }
+        }
+
+        function showPosition(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            const googleMapUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
+            // Update UI
+            statusTxt.innerHTML = "✅ লোকেশন পাওয়া গেছে!";
+            latTxt.innerText = latitude;
+            longTxt.innerText = longitude;
+            mapLink.href = googleMapUrl;
+            
+            // Show result area and copy button
+            resultArea.style.display = "block";
+            copyBtn.style.display = "block";
+
+            // Prepare copy string
+            currentData = `My Location:\nLat: ${latitude}\nLong: ${longitude}\nMap: ${googleMapUrl}`;
+        }
+
+        function showError(error) {
+            resultArea.style.display = "none";
+            copyBtn.style.display = "none";
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    statusTxt.innerHTML = "❌ আপনি লোকেশন অ্যাক্সেস দেননি (Allow করুন)।";
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    statusTxt.innerHTML = "❌ লোকেশন তথ্য পাওয়া যাচ্ছে না।";
+                    break;
+                case error.TIMEOUT:
+                    statusTxt.innerHTML = "❌ রিকোয়েস্ট টাইমআউট হয়েছে।";
+                    break;
+                case error.UNKNOWN_ERROR:
+                    statusTxt.innerHTML = "❌ অজানা কোনো সমস্যা হয়েছে।";
+                    break;
+            }
+        }
+
+        function copyLocation() {
+            if (!currentData) return;
+
+            navigator.clipboard.writeText(currentData).then(() => {
+                showToast();
+            }).catch(err => {
+                console.error('Copy failed', err);
+                statusTxt.innerHTML = "কপি করতে সমস্যা হয়েছে।";
+            });
+        }
+
+        function showToast() {
+            const toast = document.getElementById("toast");
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+    </script>
+
+</body>
+</html>
